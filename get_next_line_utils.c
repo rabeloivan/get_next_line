@@ -5,8 +5,8 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: irabelo <irabelo@student.42lisboa.com>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/11/19 23:49:15 by irabelo           #+#    #+#             */
-/*   Updated: 2026/11/25 14:09:56 by irabelo          ###   ########.fr       */
+/*   Created: 2026/11/27 02:35:09 by irabelo           #+#    #+#             */
+/*   Updated: 2026/11/28 02:23:29 by irabelo          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,51 +17,63 @@ size_t	ft_strlen(const char *s)
 	size_t	len;
 
 	len = 0;
-	while (s[len])
+	while (s && s[len])
 		len++;
 	return (len);
 }
 
-size_t	ft_strlcat(char *dst, const char *src, size_t size)
+ssize_t	find_newline_idx(const char *stash)
 {
-	size_t	dst_len;
-	size_t	space;
 	size_t	offset;
 
-	dst_len = 0;
-	while (dst_len < size && dst[dst_len])
-		dst_len++;
-	space = size - dst_len;
-	if (!space)
-		return (dst_len + ft_strlen(src));
 	offset = 0;
-	while (offset < space - 1 && src[offset])
-	{
-		dst[dst_len + offset] = src[offset];
+	while (stash && stash[offset] && stash[offset] != '\n')
 		offset++;
-	}
-	dst[dst_len + offset] = '\0';
-	return (dst_len + ft_strlen(src));
+	if (stash && stash[offset] == '\n')
+		return ((ssize_t)offset);
+	return (NOT_FOUND);
 }
 
-char	*append_to_stash(char *stash, const char *buffer, ssize_t bytes_read)
+char	*append_to_stash(char *stash, const char *buffer)
 {
-	size_t	stash_len;
-	size_t	alloc_size;
-	char	*new_stash;
+	char	*result;
+	size_t	offset;
 
-	if (!stash)
-		stash_len = 0;
-	else
-		stash_len = ft_strlen(stash);
-	alloc_size = stash_len + bytes_read;
-	new_stash = malloc(alloc_size + 1);
-	if (!new_stash)
-		return (NULL);
-	new_stash[0] = '\0';
-	if (stash)
-		ft_strlcat(new_stash, stash, stash_len + 1);
-	ft_strlcat(new_stash, buffer, alloc_size + 1);
+	result = malloc(ft_strlen(stash) + ft_strlen(buffer) + 1);
+	if (!result)
+		return (free(stash), NULL);
+	offset = 0;
+	while (stash && stash[offset])
+	{
+		result[offset] = stash[offset];
+		offset++;
+	}
+	while (buffer && buffer[offset - ft_strlen(stash)])
+	{
+		result[offset] = buffer[offset - ft_strlen(stash)];
+		offset++;
+	}
+	result[offset] = '\0';
 	free(stash);
-	return (new_stash);
+	return (result);
+}
+
+char	*ft_substr(const char *s, size_t start, size_t len)
+{
+	char	*result;
+	size_t	offset;
+
+	if (!s)
+		return (NULL);
+	result = malloc(len + 1);
+	if (!result)
+		return (NULL);
+	offset = 0;
+	while (offset < len)
+	{
+		result[offset] = s[start + offset];
+		offset++;
+	}
+	result[offset] = '\0';
+	return (result);
 }

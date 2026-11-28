@@ -5,8 +5,8 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: irabelo <irabelo@student.42lisboa.com>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/11/19 23:48:25 by irabelo           #+#    #+#             */
-/*   Updated: 2026/11/26 14:11:17 by irabelo          ###   ########.fr       */
+/*   Created: 2026/11/27 02:30:02 by irabelo           #+#    #+#             */
+/*   Updated: 2026/11/27 21:40:12 by irabelo          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,13 +21,13 @@
 # endif
 
 # define ERROR -1
+# define NOT_FOUND -1
 
-/* get_next_line.c */
 char	*get_next_line(int fd);
 
-/* get_next_line_utils.c */
 size_t	ft_strlen(const char *s);
-size_t	ft_strlcat(char *dst, const char *src, size_t size);
-char	*append_to_stash(char *stash, const char *buffer, ssize_t bytes_read);
+ssize_t	find_newline_idx(const char *stash);
+char	*append_to_stash(char *stash, const char *buffer);
+char	*ft_substr(const char *s, size_t start, size_t len);
 
 #endif

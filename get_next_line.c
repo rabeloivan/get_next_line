@@ -5,131 +5,98 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: irabelo <irabelo@student.42lisboa.com>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/11/19 23:49:05 by irabelo           #+#    #+#             */
-/*   Updated: 2026/11/26 14:30:48 by irabelo          ###   ########.fr       */
+/*   Created: 2026/11/27 02:34:44 by irabelo           #+#    #+#             */
+/*   Updated: 2026/11/27 23:02:41 by irabelo          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "get_next_line.h"
 
-static ssize_t	find_newline_idx(const char *buffer)
+static char	*cleanup(char **stash, char **buffer, char **line)
 {
-	size_t	offset;
-
-	offset = 0;
-	while (buffer[offset])
+	if (stash && *stash)
 	{
-		if (buffer[offset] == '\n')
-			return (offset);
-		offset++;
+		free(*stash);
+		*stash = NULL;
 	}
-	return (ERROR);
+	if (buffer && *buffer)
+		free(*buffer);
+	if (line && *line)
+		free(*line);
+	return (NULL);
+}
+
+static char	*read_to_stash(int fd, char *stash)
+{
+	char	*buffer;
+	ssize_t	bytes_read;
+
+	buffer = malloc((size_t)BUFFER_SIZE + 1);
+	if (!buffer)
+		return (cleanup(&stash, NULL, NULL));
+	bytes_read = 1;
+	while (bytes_read > 0 && find_newline_idx(stash) == NOT_FOUND)
+	{
+		bytes_read = read(fd, buffer, BUFFER_SIZE);
+		if (bytes_read == ERROR)
+			return (cleanup(&stash, &buffer, NULL));
+		buffer[bytes_read] = '\0';
+		stash = append_to_stash(stash, buffer);
+		if (!stash)
+			return (cleanup(NULL, &buffer, NULL));
+	}
+	free(buffer);
+	return (stash);
+}
+
+static char	*extract_line(char *stash)
+{
+	ssize_t	newline_idx;
+
+	if (!stash || !stash[0])
+		return (NULL);
+	newline_idx = find_newline_idx(stash);
+	if (newline_idx != NOT_FOUND)
+		return (ft_substr(stash, 0, newline_idx + 1));
+	else
+		return (ft_substr(stash, 0, ft_strlen(stash)));
+}
+
+static char	*trim_stash(char *stash, ssize_t *alloc_error)
+{
+	ssize_t	newline_idx;
+	char	*result;
+
+	newline_idx = find_newline_idx(stash);
+	if (newline_idx == NOT_FOUND)
+		return (cleanup(&stash, NULL, NULL));
+	result = ft_substr(stash, newline_idx + 1,
+			ft_strlen(stash) - newline_idx - 1);
+	if (!result)
+		*alloc_error = ERROR;
+	free(stash);
+	return (result);
 }
 
 char	*get_next_line(int fd)
 {
-	ssize_t		bytes_read;
-	char		*buffer;
-	char		*tmp;
 	static char	*stash;
-	ssize_t		newline_idx;
 	char		*line;
-	size_t		alloc_size;
-	char		*clean_stash;
+	ssize_t		alloc_error;
 
-	if (read(fd, NULL, 0) == ERROR || BUFFER_SIZE <= 0)
-	{
-		free(stash);
-		stash = NULL;
+	if (BUFFER_SIZE <= 0)
 		return (NULL);
-	}
-	buffer = NULL;
-	if (!stash || find_newline_idx(stash) == ERROR)
-	{
-		buffer = malloc(BUFFER_SIZE + 1);
-		if (!buffer)
-		{
-			free(stash);
-			stash = NULL;
-			return (NULL);
-		}
-		bytes_read = read(fd, buffer, BUFFER_SIZE);
-		if (bytes_read == ERROR)
-		{
-			free(stash);
-			stash = NULL;
-			free(buffer);
-			return (NULL);
-		}
-	}
-	else
-		bytes_read = 0;
-	while (bytes_read > 0)
-	{
-		buffer[bytes_read] = '\0';
-		tmp = stash;
-		stash = append_to_stash(stash, buffer, bytes_read);
-		if (!stash)
-		{
-			free(tmp);
-			free(buffer);
-			return (NULL);
-		}
-		tmp = NULL;
-		newline_idx = find_newline_idx(stash);
-		if (newline_idx != ERROR)
-			break ;
-		bytes_read = read(fd, buffer, BUFFER_SIZE);
-		if (bytes_read == ERROR)
-		{
-			free(stash);
-			stash = NULL;
-			free(buffer);
-			return (NULL);
-		}
-	}
-	if (!bytes_read && (!stash || stash[0] == '\0'))
-	{
-		free(stash);
-		stash = NULL;
-		free(buffer);
+	if (read(fd, NULL, 0) == ERROR)
+		return (cleanup(&stash, NULL, NULL));
+	stash = read_to_stash(fd, stash);
+	if (!stash)
 		return (NULL);
-	}
-	newline_idx = find_newline_idx(stash);
-	if (newline_idx != ERROR)
-		alloc_size = newline_idx + 2;
-	else
-		alloc_size = ft_strlen(stash) + 1;
-	line = malloc(alloc_size);
+	line = extract_line(stash);
 	if (!line)
-	{
-		free(stash);
-		stash = NULL;
-		free(buffer);
-		return (NULL);
-	}
-	line[0] = '\0';
-	ft_strlcat(line, stash, alloc_size);
-	if (newline_idx == ERROR)
-	{
-		free(stash);
-		stash = NULL;
-		free(buffer);
-		return (line);
-	}
-	clean_stash = malloc(ft_strlen(stash) - newline_idx);
-	if (!clean_stash)
-	{
-		free(stash);
-		stash = NULL;
-		free(line);
-		free(buffer);
-		return (NULL);
-	}
-	clean_stash[0] = '\0';
-	ft_strlcat(clean_stash, stash + newline_idx + 1, ft_strlen(stash) - newline_idx);
-	free(stash);
-	stash = clean_stash;
-	free(buffer);
+		return (cleanup(&stash, NULL, NULL));
+	alloc_error = 0;
+	stash = trim_stash(stash, &alloc_error);
+	if (alloc_error == ERROR)
+		return (cleanup(NULL, NULL, &line));
 	return (line);
 }
