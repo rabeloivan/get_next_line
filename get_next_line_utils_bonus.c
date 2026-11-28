@@ -6,7 +6,7 @@
 /*   By: irabelo <irabelo@student.42lisboa.com>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/27 15:36:23 by irabelo           #+#    #+#             */
-/*   Updated: 2026/11/28 02:23:26 by irabelo          ###   ########.fr       */
+/*   Updated: 2026/11/28 21:00:31 by irabelo          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,39 +22,49 @@ size_t	ft_strlen(const char *s)
 	return (len);
 }
 
-ssize_t	find_newline_idx(const char *stash)
+char	*cleanup(char **stash, char **buffer, char **line)
 {
-	size_t	offset;
-
-	offset = 0;
-	while (stash && stash[offset] && stash[offset] != '\n')
-		offset++;
-	if (stash && stash[offset] == '\n')
-		return ((ssize_t)offset);
-	return (NOT_FOUND);
+	if (stash && *stash)
+	{
+		free(*stash);
+		*stash = NULL;
+	}
+	if (buffer && *buffer)
+	{
+		free(*buffer);
+		*buffer = NULL;
+	}
+	if (line && *line)
+	{
+		free(*line);
+		*line = NULL;
+	}
+	return (NULL);
 }
 
 char	*append_to_stash(char *stash, const char *buffer)
 {
+	size_t	stash_len;
 	char	*result;
 	size_t	offset;
 
-	result = malloc(ft_strlen(stash) + ft_strlen(buffer) + 1);
+	stash_len = ft_strlen(stash);
+	result = malloc(stash_len + ft_strlen(buffer) + 1);
 	if (!result)
-		return (free(stash), NULL);
+		return (cleanup(&stash, NULL, NULL));
 	offset = 0;
 	while (stash && stash[offset])
 	{
 		result[offset] = stash[offset];
 		offset++;
 	}
-	while (buffer && buffer[offset - ft_strlen(stash)])
+	while (buffer && buffer[offset - stash_len])
 	{
-		result[offset] = buffer[offset - ft_strlen(stash)];
+		result[offset] = buffer[offset - stash_len];
 		offset++;
 	}
 	result[offset] = '\0';
-	free(stash);
+	cleanup(&stash, NULL, NULL);
 	return (result);
 }
 
