@@ -6,18 +6,18 @@
 /*   By: irabelo <irabelo@student.42lisboa.com>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/27 15:36:23 by irabelo           #+#    #+#             */
-/*   Updated: 2026/11/28 21:00:31 by irabelo          ###   ########.fr       */
+/*   Updated: 2026/11/29 23:53:54 by irabelo          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "get_next_line_bonus.h"
 
-size_t	ft_strlen(const char *s)
+size_t	ft_strlen(const char *str)
 {
 	size_t	len;
 
 	len = 0;
-	while (s && s[len])
+	while (str && str[len])
 		len++;
 	return (len);
 }
@@ -45,45 +45,45 @@ char	*cleanup(char **stash, char **buffer, char **line)
 char	*append_to_stash(char *stash, const char *buffer)
 {
 	size_t	stash_len;
-	char	*result;
+	char	*new_stash;
 	size_t	offset;
 
 	stash_len = ft_strlen(stash);
-	result = malloc(stash_len + ft_strlen(buffer) + 1);
-	if (!result)
+	new_stash = malloc(stash_len + ft_strlen(buffer) + 1);
+	if (!new_stash)
 		return (cleanup(&stash, NULL, NULL));
 	offset = 0;
 	while (stash && stash[offset])
 	{
-		result[offset] = stash[offset];
+		new_stash[offset] = stash[offset];
 		offset++;
 	}
 	while (buffer && buffer[offset - stash_len])
 	{
-		result[offset] = buffer[offset - stash_len];
+		new_stash[offset] = buffer[offset - stash_len];
 		offset++;
 	}
-	result[offset] = '\0';
+	new_stash[offset] = '\0';
 	cleanup(&stash, NULL, NULL);
-	return (result);
+	return (new_stash);
 }
 
-char	*ft_substr(const char *s, size_t start, size_t len)
+char	*ft_substr(const char *str, size_t start, size_t len)
 {
-	char	*result;
+	char	*sub;
 	size_t	offset;
 
-	if (!s)
+	if (!str)
 		return (NULL);
-	result = malloc(len + 1);
-	if (!result)
+	sub = malloc(len + 1);
+	if (!sub)
 		return (NULL);
 	offset = 0;
 	while (offset < len)
 	{
-		result[offset] = s[start + offset];
+		sub[offset] = str[start + offset];
 		offset++;
 	}
-	result[offset] = '\0';
-	return (result);
+	sub[offset] = '\0';
+	return (sub);
 }

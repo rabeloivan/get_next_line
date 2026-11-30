@@ -6,7 +6,7 @@
 /*   By: irabelo <irabelo@student.42lisboa.com>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/27 15:36:19 by irabelo           #+#    #+#             */
-/*   Updated: 2026/11/28 16:23:31 by irabelo          ###   ########.fr       */
+/*   Updated: 2026/11/30 15:15:03 by irabelo          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,6 +15,7 @@
 
 # include <unistd.h>
 # include <stdlib.h>
+# include <stdint.h>
 # include <stdbool.h>
 
 # ifndef BUFFER_SIZE
@@ -27,9 +28,9 @@
 
 char	*get_next_line(int fd);
 
-size_t	ft_strlen(const char *s);
+size_t	ft_strlen(const char *str);
 char	*cleanup(char **stash, char **buffer, char **line);
 char	*append_to_stash(char *stash, const char *buffer);
-char	*ft_substr(const char *s, size_t start, size_t len);
+char	*ft_substr(const char *str, size_t start, size_t len);
 
 #endif

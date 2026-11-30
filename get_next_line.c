@@ -6,7 +6,7 @@
 /*   By: irabelo <irabelo@student.42lisboa.com>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/27 02:34:44 by irabelo           #+#    #+#             */
-/*   Updated: 2026/11/28 21:48:37 by irabelo          ###   ########.fr       */
+/*   Updated: 2026/11/30 17:06:38 by irabelo          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -40,7 +40,7 @@ static char	*read_to_stash(int fd, char *stash)
 		bytes_read = read(fd, buffer, BUFFER_SIZE);
 		if (bytes_read == ERROR)
 			return (cleanup(&stash, &buffer, NULL));
-		if (!bytes_read)
+		if (bytes_read == 0)
 			break ;
 		buffer[bytes_read] = '\0';
 		stash = append_to_stash(stash, buffer);
@@ -51,7 +51,7 @@ static char	*read_to_stash(int fd, char *stash)
 	return (stash);
 }
 
-static char	*extract_line(char *stash)
+static char	*extract_line(const char *stash)
 {
 	ssize_t	newline_idx;
 
@@ -91,7 +91,7 @@ char	*get_next_line(int fd)
 	char		*line;
 	bool		alloc_failed;
 
-	if (BUFFER_SIZE <= 0)
+	if (BUFFER_SIZE <= 0 || BUFFER_SIZE >= 2147479552)
 		return (NULL);
 	if (read(fd, NULL, 0) == ERROR)
 		return (cleanup(&stash, NULL, NULL));
@@ -103,7 +103,7 @@ char	*get_next_line(int fd)
 		return (cleanup(&stash, NULL, NULL));
 	alloc_failed = false;
 	stash = trim_stash(stash, &alloc_failed);
-	if (alloc_failed)
+	if (alloc_failed == true)
 		return (cleanup(NULL, NULL, &line));
 	return (line);
 }
