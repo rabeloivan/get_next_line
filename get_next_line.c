@@ -6,7 +6,7 @@
 /*   By: irabelo <irabelo@student.42lisboa.com>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/27 02:34:44 by irabelo           #+#    #+#             */
-/*   Updated: 2026/11/30 17:06:38 by irabelo          ###   ########.fr       */
+/*   Updated: 2026/12/01 13:11:57 by irabelo          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,7 +20,7 @@ static ssize_t	find_newline_idx(const char *stash)
 	while (stash && stash[offset] && stash[offset] != '\n')
 		offset++;
 	if (stash && stash[offset] == '\n')
-		return ((ssize_t)offset);
+		return (offset);
 	return (NOT_FOUND);
 }
 
@@ -59,12 +59,11 @@ static char	*extract_line(const char *stash)
 		return (NULL);
 	newline_idx = find_newline_idx(stash);
 	if (newline_idx != NOT_FOUND)
-		return (ft_substr(stash, 0, (size_t)newline_idx + 1));
-	else
-		return (ft_substr(stash, 0, ft_strlen(stash)));
+		return (ft_substr(stash, 0, newline_idx + 1));
+	return (ft_substr(stash, 0, ft_strlen(stash)));
 }
 
-static char	*trim_stash(char *stash, bool *alloc_failed)
+static char	*extract_remaining(char *stash, bool *alloc_failed)
 {
 	ssize_t	newline_idx;
 	char	*result;
@@ -74,7 +73,7 @@ static char	*trim_stash(char *stash, bool *alloc_failed)
 	newline_idx = find_newline_idx(stash);
 	if (newline_idx == NOT_FOUND)
 		return (cleanup(&stash, NULL, NULL));
-	start = (size_t)newline_idx + 1;
+	start = newline_idx + 1;
 	len = ft_strlen(stash) - start;
 	if (!len)
 		return (cleanup(&stash, NULL, NULL));
@@ -91,7 +90,7 @@ char	*get_next_line(int fd)
 	char		*line;
 	bool		alloc_failed;
 
-	if (BUFFER_SIZE <= 0 || BUFFER_SIZE >= 2147479552)
+	if (BUFFER_SIZE <= 0 || BUFFER_SIZE > INT_MAX)
 		return (NULL);
 	if (read(fd, NULL, 0) == ERROR)
 		return (cleanup(&stash, NULL, NULL));
@@ -102,8 +101,8 @@ char	*get_next_line(int fd)
 	if (!line)
 		return (cleanup(&stash, NULL, NULL));
 	alloc_failed = false;
-	stash = trim_stash(stash, &alloc_failed);
-	if (alloc_failed == true)
+	stash = extract_remaining(stash, &alloc_failed);
+	if (alloc_failed)
 		return (cleanup(NULL, NULL, &line));
 	return (line);
 }

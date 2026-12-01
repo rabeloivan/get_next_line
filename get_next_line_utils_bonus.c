@@ -6,7 +6,7 @@
 /*   By: irabelo <irabelo@student.42lisboa.com>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/27 15:36:23 by irabelo           #+#    #+#             */
-/*   Updated: 2026/11/29 23:53:54 by irabelo          ###   ########.fr       */
+/*   Updated: 2026/12/01 12:47:17 by irabelo          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -45,45 +45,45 @@ char	*cleanup(char **stash, char **buffer, char **line)
 char	*append_to_stash(char *stash, const char *buffer)
 {
 	size_t	stash_len;
-	char	*new_stash;
+	char	*result;
 	size_t	offset;
 
 	stash_len = ft_strlen(stash);
-	new_stash = malloc(stash_len + ft_strlen(buffer) + 1);
-	if (!new_stash)
+	result = malloc(stash_len + ft_strlen(buffer) + 1);
+	if (!result)
 		return (cleanup(&stash, NULL, NULL));
 	offset = 0;
 	while (stash && stash[offset])
 	{
-		new_stash[offset] = stash[offset];
+		result[offset] = stash[offset];
 		offset++;
 	}
 	while (buffer && buffer[offset - stash_len])
 	{
-		new_stash[offset] = buffer[offset - stash_len];
+		result[offset] = buffer[offset - stash_len];
 		offset++;
 	}
-	new_stash[offset] = '\0';
+	result[offset] = '\0';
 	cleanup(&stash, NULL, NULL);
-	return (new_stash);
+	return (result);
 }
 
 char	*ft_substr(const char *str, size_t start, size_t len)
 {
-	char	*sub;
+	char	*result;
 	size_t	offset;
 
 	if (!str)
 		return (NULL);
-	sub = malloc(len + 1);
-	if (!sub)
+	result = malloc(len + 1);
+	if (!result)
 		return (NULL);
 	offset = 0;
 	while (offset < len)
 	{
-		sub[offset] = str[start + offset];
+		result[offset] = str[start + offset];
 		offset++;
 	}
-	sub[offset] = '\0';
-	return (sub);
+	result[offset] = '\0';
+	return (result);
 }
