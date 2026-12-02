@@ -117,7 +117,7 @@ When the file is empty, the first call returns `NULL`.
 
 ### Limitations
 
-- **Binary files** — as allowed by the subject, the behavior is undefined. Since the data is handled as null-terminated strings, a `\0` byte in the file ends the content read at that point.
+- **Binary files** — as allowed by the subject, the behavior is undefined. Since the stash is handled as a null-terminated string, a `\0` byte is treated as its end, so the data after it may be lost or returned in a different way depending on `BUFFER_SIZE`.
 - **File modified between calls** — as stated in the subject, if the file changes before the end of the file is reached, the behavior is undefined.
 - **Switching file descriptors (mandatory part)** — the mandatory part keeps a single stash, so reading from another file descriptor before reaching the end of the current one mixes their data. The bonus part removes this limitation.
 - **File descriptor range (bonus part)** — only file descriptors from `0` to `1023` (`MAX_FD - 1`) are supported.
@@ -178,26 +178,22 @@ b: b3
 
 `get_next_line()` uses a **stash**: a static string that accumulates the data read from the file descriptor and keeps what was read beyond the returned line for the next call.
 
-The work is split among functions with specific responsibilities, so that reading, extracting the line and updating the stash are not concentrated in a single function:
+The work is split among functions with specific responsibilities, so that reading, splitting the stash and freeing memory are not concentrated in a single function. As required by the subject, the helper functions are in `get_next_line_utils.c`, so `get_next_line.c` contains only `get_next_line()`, and the utils file holds five helpers, the maximum the Norm allows per file:
 
-| Function | Responsibility |
-| --- | --- |
-| `get_next_line()` | Validates the input, coordinates the steps below and manages the static stash. |
-| `read_to_stash()` | Reads `BUFFER_SIZE` bytes at a time and appends them to the stash, until it contains a `\n` or the end of the file is reached. |
-| `find_newline_idx()` | Finds the index of the first `\n` in the stash, or returns `NOT_FOUND` (`-1`). |
-| `extract_line()` | Allocates the line: everything up to and including the first `\n`, or the whole stash if there is none. |
-| `trim_stash()` | Allocates a new stash with what remains after the line, and frees the old one. |
-| `append_to_stash()` | Allocates a new string with the `buffer` appended to the `stash`, and frees the old `stash`. |
-| `ft_substr()` | Allocates a copy of `len` characters of `str`, starting at index `start`. |
-| `ft_strlen()` | Calculates the length of a string, returning `0` for `NULL`. |
-| `cleanup()` | Frees the `stash`, `buffer` and `line` it receives, sets them to `NULL` and returns `NULL`. |
+| Function | File | Responsibility |
+| --- | --- | --- |
+| `get_next_line()` | `get_next_line.c` | Validates the input, manages the static stash and splits it into the returned line and the rest. |
+| `ft_strlen()` | `get_next_line_utils.c` | Calculates the length of a string, returning `0` for `NULL`. |
+| `find_newline_idx()` | `get_next_line_utils.c` | Finds the index of the first `\n` in the stash, or returns `NEWLINE_NOT_FOUND` (`-1`). |
+| `cleanup()` | `get_next_line_utils.c` | Frees the `stash`, `buffer` and `line` it receives, sets them to `NULL` and returns `NULL`. |
+| `read_to_stash()` | `get_next_line_utils.c` | Reads `BUFFER_SIZE` bytes at a time and appends them to the stash, until it contains a `\n` or the end of the file is reached. |
+| `ft_strnjoin()` | `get_next_line_utils.c` | Allocates a new string with `str` followed by `count` bytes of `bytes`. With `str` set to `NULL`, it copies `count` bytes. |
 
 At each call, `get_next_line()` goes through the following steps:
 
 1. **Validation** — returns `NULL` if `BUFFER_SIZE` is not between `1` and `INT_MAX`. Then, `read(fd, NULL, 0)` checks that `fd` can be read without consuming any data. If it fails, the `stash` is freed and `NULL` is returned.
-2. **Reading** — if the `stash` already contains a `\n`, nothing is read. Otherwise, `read_to_stash()` reads chunks of `BUFFER_SIZE` bytes and appends them to the `stash`, stopping as soon as a `\n` is found or `read()` returns `0` (end of file).
-3. **Extraction** — `extract_line()` copies the line from the `stash`. If the `stash` is empty, there is nothing left to read, so the `stash` is freed and `NULL` is returned.
-4. **Trimming** — `trim_stash()` keeps only what comes after the line. If nothing remains, the `stash` is freed and set to `NULL`.
+2. **Reading** — if the `stash` already contains a `\n`, nothing is read. Otherwise, `read_to_stash()` reads chunks of `BUFFER_SIZE` bytes and appends them to the `stash`, stopping as soon as a `\n` is found or `read()` returns `0` (end of file). If the `stash` is then empty, there is nothing left to read, so it is freed and `NULL` is returned.
+3. **Splitting** — the line ends right after the first `\n`, or at the end of the `stash` if there is none. `ft_strnjoin()` copies the line and, if anything remains after it, the rest. The old `stash` is freed and the rest becomes the new `stash`, or `NULL` if nothing remains.
 
 **Example with `BUFFER_SIZE=8` and the file `first line\nsecond line\nlast line`:**
 ```
@@ -224,19 +220,19 @@ Call 4:
 
 - `read()` reads a fixed number of bytes and cannot stop at a `\n`, so a chunk usually contains the end of one line and the beginning of the next. The stash keeps that extra data for the next call.
 - Using `lseek()` to go back in the file is forbidden by the subject, and would not work with pipes or standard input anyway.
-- As required by the subject, the function reads as little as possible: when the `stash` already contains a complete line, it is returned without calling `read()`.
+- As required by the subject, the function reads as little as possible: when the `stash` already contains a complete line, it is returned without reading any data from the file.
 
 The alternatives would be reading one byte at a time, which needs no stash but makes one `read()` call per character, or reading the whole file at once, which the subject explicitly forbids and which would block on standard input until the end of input. I chose the stash because it reads in chunks and keeps the number of `read()` calls low.
 
 ### Static Stash
 
-**Functions:** `get_next_line()`, `read_to_stash()` and `trim_stash()`.
+**Functions:** `get_next_line()` and `read_to_stash()`.
 
-The stash is declared as `static char *stash;` inside `get_next_line()`. A static local variable is initialized only once, to `NULL`, and keeps its value after the function returns, but it is still only visible inside the function.
+The stash is declared as `static char *stash;` inside `get_next_line()`. A static local variable with no explicit initializer is zero-initialized, so the stash starts as `NULL`. This happens only once, before the program starts, and the variable keeps its value after the function returns, but it is still only visible inside the function.
 
 #### Why a pointer instead of a static array?
 
-The stash must hold a line of any length while it is being read, so its size is not known at compile time. A pointer to dynamically allocated memory can grow with each chunk read, through `append_to_stash()`.
+The stash must hold a line of any length while it is being read, so its size is not known at compile time. A pointer to dynamically allocated memory can grow with each chunk read, through `ft_strnjoin()`.
 
 ### Reading with `BUFFER_SIZE`
 
@@ -244,7 +240,7 @@ The stash must hold a line of any length while it is being read, so its size is 
 
 `BUFFER_SIZE` is defined at compile time with `-D BUFFER_SIZE=<value>`. The headers define it as `42` inside `#ifndef BUFFER_SIZE`, so this default is only used when the flag is not passed.
 
-Each chunk is read into a buffer of `BUFFER_SIZE + 1` bytes. The extra byte holds the null terminator (`\0`), placed right after the bytes read, so the buffer can be handled as a string. The buffer is freed at the end of each call to `read_to_stash()`.
+Each chunk is read into a buffer of `BUFFER_SIZE` bytes. The buffer is not null-terminated: `ft_strnjoin()` receives the number of bytes `read()` returned and copies exactly that many. The buffer is freed at the end of each call to `read_to_stash()`.
 
 A smaller `BUFFER_SIZE` makes more `read()` calls, while a larger one uses more memory per call. The implementation was tested with values from `1` to `10000000`.
 
@@ -254,22 +250,23 @@ A local array of `BUFFER_SIZE` bytes would be placed on the stack, which has a l
 
 #### Why limit `BUFFER_SIZE` to `INT_MAX`?
 
-- The buffer is allocated with `BUFFER_SIZE + 1` bytes. Without an upper limit, a value close to the maximum `size_t` would make this addition overflow, and `malloc()` would allocate a smaller block than the one `read()` writes into.
-- On macOS, `read()` fails when the number of bytes requested exceeds `INT_MAX` (see `man 2 read`).
+- The same value is passed to `malloc()` as the buffer size and to `read()` as the number of bytes to read, so it must stay within the range that `read()` accepts.
+- On Linux, `read()` transfers at most `0x7ffff000` (2,147,479,552) bytes per call, slightly less than `INT_MAX` (see `man 2 read`). A larger `BUFFER_SIZE` would only allocate memory that a single call can never fill.
 
 ### Error Handling
 
-**Functions:** `cleanup()`, `read_to_stash()`, `trim_stash()` and `get_next_line()`.
+**Functions:** `cleanup()`, `read_to_stash()` and `get_next_line()`.
 
 All memory is freed through `cleanup()`, which receives the addresses of the stash, the buffer and the line. Each pointer that is not `NULL` is freed and set to `NULL`, which prevents double frees and dangling pointers. Since it always returns `NULL`, it can be used directly in a `return` statement, such as `return (cleanup(&stash, &buffer, NULL));`. Centralizing the frees in a single function allows consistent error handling throughout the implementation.
 
 - **`read()` fails** — the stash and the buffer are freed, and `NULL` is returned. Because the static stash is set to `NULL`, the next call starts from a clean state.
-- **An allocation fails while appending** — `append_to_stash()` frees the old stash before returning `NULL`, so nothing is leaked.
-- **An allocation fails while trimming** — `trim_stash()` returns `NULL` both when nothing remains after the line and when the allocation fails. The `alloc_failed` flag tells these cases apart: on failure, the line is freed and `NULL` is returned, instead of returning a line while silently losing the rest of the stash.
+- **The buffer allocation fails** — `read_to_stash()` frees the stash and returns `NULL`.
+- **An allocation fails while appending** — `read_to_stash()` frees the old stash and the buffer before returning `NULL`, so nothing is leaked.
+- **An allocation fails while splitting** — if the copy of the line or of the rest fails, `get_next_line()` frees the line and the stash and returns `NULL`, instead of returning a line while silently losing the rest of the stash.
 
 ### Memory Management
 
-**Functions:** `get_next_line()`, `read_to_stash()`, `extract_line()`, `trim_stash()`, `append_to_stash()` and `ft_substr()`.
+**Functions:** `get_next_line()`, `read_to_stash()` and `ft_strnjoin()`.
 
 The line returned by `get_next_line()` is newly allocated, so the caller must free it when it is no longer needed.
 
@@ -382,7 +379,7 @@ int	main(int argc, char **argv)
 Assuming `main.c` is located in the root directory of the repository, compile it together with the source files:
 
 ```sh
-cc -Wall -Wextra -Werror -D BUFFER_SIZE=42 main.c get_next_line.c get_next_line_utils.c -o example
+cc -Wall -Wextra -Werror -D BUFFER_SIZE=100 main.c get_next_line.c get_next_line_utils.c -o example
 ```
 
 Create a test file and run the resulting executable:
@@ -401,7 +398,7 @@ last line
 
 **Notes:**
 
-- `-D BUFFER_SIZE=42` — sets the number of bytes read by each call to `read()`. If omitted, `BUFFER_SIZE` defaults to `42`, as defined in `get_next_line.h` and `get_next_line_bonus.h`.
+- `-D BUFFER_SIZE=100` — sets the number of bytes read by each call to `read()`. If omitted, `BUFFER_SIZE` defaults to `42`, as defined in `get_next_line.h` and `get_next_line_bonus.h`.
 - `-o example` — sets the name of the resulting executable.
 - **Bonus part** — include `get_next_line_bonus.h` instead, and compile `get_next_line_bonus.c` and `get_next_line_utils_bonus.c`.
 - **Standard input** — running `./example` without arguments reads from standard input until `Ctrl+D`.
@@ -425,6 +422,8 @@ last line
 #### Video Tutorials
 
 - [De aluno para aluno](https://www.youtube.com/@DeAlunoParaAluno) — YouTube channel used to study the fundamentals of C.
+- **Project overviews** — technical explanations and visualizations of the concepts behind `get_next_line`, without code:
+  - [understanding get_next_line](https://www.youtube.com/watch?v=-Mt2FdJjVno)
 
 ### AI Usage
 
