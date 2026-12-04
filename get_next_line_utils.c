@@ -6,7 +6,7 @@
 /*   By: irabelo <irabelo@student.42lisboa.com>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 17:52:12 by irabelo           #+#    #+#             */
-/*   Updated: 2026/12/04 15:17:15 by irabelo          ###   ########.fr       */
+/*   Updated: 2026/12/04 18:52:33 by irabelo          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,8 +15,8 @@
 static char	*strjoin_bytes(const char *str, const char *bytes, size_t count)
 {
 	size_t	len;
-	size_t	offset;
 	char	*joined;
+	size_t	offset;
 
 	len = 0;
 	while (str[len])
@@ -42,9 +42,9 @@ static char	*strjoin_bytes(const char *str, const char *bytes, size_t count)
 static int	append_stash(char **line, char *stash)
 {
 	size_t	offset;
-	size_t	index;
-	char	*tmp;
 	size_t	newline;
+	char	*tmp;
+	size_t	index;
 
 	offset = 0;
 	while (stash[offset] && stash[offset] != '\n')
@@ -85,8 +85,8 @@ static char	*cleanup_line(char *line)
 char	*extract_line(int fd, char *stash)
 {
 	char	*line;
-	ssize_t	bytes_read;
 	int		status;
+	ssize_t	bytes_read;
 
 	line = malloc(1);
 	if (!line)
