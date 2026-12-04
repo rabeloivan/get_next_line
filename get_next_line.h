@@ -5,8 +5,8 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: irabelo <irabelo@student.42lisboa.com>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/11/27 02:30:02 by irabelo           #+#    #+#             */
-/*   Updated: 2026/12/02 12:56:36 by irabelo          ###   ########.fr       */
+/*   Created: 2026/12/03 17:52:09 by irabelo           #+#    #+#             */
+/*   Updated: 2026/12/04 12:18:07 by irabelo          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,21 +15,20 @@
 
 # include <unistd.h>
 # include <stdlib.h>
-# include <limits.h>
 
 # ifndef BUFFER_SIZE
 #  define BUFFER_SIZE 42
 # endif
 
 # define READ_ERROR -1
-# define NEWLINE_NOT_FOUND -1
+# define ALLOC_ERROR -1
+# define NEWLINE_FOUND 1
+# define END_OF_FILE 0
 
+/* get_next_line.c */
 char	*get_next_line(int fd);
 
-size_t	ft_strlen(const char *str);
-ssize_t	find_newline_idx(const char *stash);
-char	*cleanup(char **stash, char **buffer, char **line);
-char	*ft_strnjoin(const char *str, const char *bytes, size_t count);
-char	*read_to_stash(int fd, char *stash);
+/* get_next_line_utils.c */
+char	*extract_line(int fd, char *stash);
 
 #endif
