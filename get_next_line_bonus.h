@@ -6,7 +6,7 @@
 /*   By: irabelo <irabelo@student.42lisboa.com>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 17:52:09 by irabelo           #+#    #+#             */
-/*   Updated: 2026/12/03 21:44:02 by irabelo          ###   ########.fr       */
+/*   Updated: 2026/12/06 00:37:18 by irabelo          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,10 +26,10 @@
 # define NEWLINE_FOUND 1
 # define END_OF_FILE 0
 
-/* get_next_line.c */
+/* get_next_line_bonus.c */
 char	*get_next_line(int fd);
 
-/* get_next_line_utils.c */
+/* get_next_line_utils_bonus.c */
 char	*extract_line(int fd, char *stash);
 
 #endif
